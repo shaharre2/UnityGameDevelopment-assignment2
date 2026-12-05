@@ -1,43 +1,79 @@
 using UnityEngine;
 
 public class Enemy : MonoBehaviour
-{ 
+{
     public float speed = 1.0f;
-    private static string IsWalking = "IsWalking";
+    public float attackRange = 1.2f;
+    public float attackCooldown = 2.0f;
+    public int attackDamage = 30;
     public Transform player;
+
+    // Animator parameters
+    private static string IsWalking = "IsWalking";
+    private static string IsPunchin = "IsPunchin";
+    private static string HurtTrigger = "hurt";
+    private static string DeadTrigger = "dead";
+
     private SpriteRenderer sr;
     private Rigidbody2D rb;
     private Animator animator;
-    
-    Vector2 movement = Vector2.zero;
-    private float OriginalScaleX = 0;
+    private Health health;
 
-    
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private Coroutine attackRoutine;
+    private Vector2 movement = Vector2.zero;
+    private float OriginalScaleX = 0;
+    private bool isDead = false;
+    private bool playerInRange = false;
+    private bool isHurt = false;
+
     void Awake()
     {
         sr = GetComponent<SpriteRenderer>();
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        health = GetComponent<Health>();
 
         OriginalScaleX = transform.localScale.x;
-        
     }
 
-    // Update is called once per frame
     void Update()
     {
-        animator.SetBool(IsWalking, movement.sqrMagnitude > 0);
-        
+        if (isDead)
+        {
+            if (animator != null)
+            {
+                animator.SetBool(IsWalking, false);
+                animator.SetBool(IsPunchin, false);
+            }
+            return;
+        }
+
+        // Update walking animation when moving
+        if (animator != null)
+        {
+            animator.SetBool(IsWalking, movement.sqrMagnitude > 0);
+        }
+
+        // Flip sprite horizontally based on movement direction
         if (movement.x < 0)
+        {
             transform.localScale = new Vector3(-OriginalScaleX, transform.localScale.y, transform.localScale.z);
-        else
+        }
+        else if (movement.x > 0)
+        {
             transform.localScale = new Vector3(OriginalScaleX, transform.localScale.y, transform.localScale.z);
+        }
     }
 
     private void FixedUpdate()
     {
-        if (player != null)
+        if (isDead)
+        {
+            movement = Vector2.zero;
+            return;
+        }
+
+        if (player != null && !playerInRange)
         {
             Vector2 direction = ((Vector2)player.position - rb.position).normalized;
             movement = direction;
@@ -51,4 +87,154 @@ public class Enemy : MonoBehaviour
         }
     }
 
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (isDead)
+        {
+            return;
+        }
+
+        if (player != null && other.transform == player)
+        {
+            playerInRange = true;
+            StartAttackRoutine();
+        }
+    }
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (player != null && other.transform == player)
+        {
+            playerInRange = false;
+            StopAttackRoutine();
+        }
+    }
+
+    // Start attack coroutine only if not already running and enemy can attack
+    private void StartAttackRoutine()
+    {
+        if (attackRoutine == null && !isDead && !isHurt && playerInRange)
+        {
+            attackRoutine = StartCoroutine(AttackLoop());
+        }
+    }
+
+    // Stop and reset attack coroutine
+    private void StopAttackRoutine()
+    {
+        if (attackRoutine != null)
+        {
+            StopCoroutine(attackRoutine);
+            attackRoutine = null;
+        }
+
+        if (animator != null)
+        {
+            animator.SetBool(IsPunchin, false);
+        }
+    }
+
+    // Waiting 2 seconds between attacks while player is in range
+    private System.Collections.IEnumerator AttackLoop()
+    {
+        while (!isDead && playerInRange)
+        {
+            if (!isHurt)
+            {
+                if (animator != null)
+                {
+                    animator.SetBool(IsPunchin, true);
+                }
+
+                // Deal damage to player if Health component is present
+                if (player != null)
+                {
+                    Health playerHealth = player.GetComponent<Health>();
+                    if (playerHealth != null)
+                    {
+                        playerHealth.TakeDamage(attackDamage);
+                    }
+                }
+
+                yield return new WaitForSeconds(0.2f);
+
+                if (animator != null)
+                {
+                    animator.SetBool(IsPunchin, false);
+                }
+
+                float remainingCooldown = Mathf.Max(0f, attackCooldown - 0.2f);
+                yield return new WaitForSeconds(remainingCooldown);
+            }
+            else
+            {
+                yield return null;
+            }
+        }
+
+        if (animator != null)
+        {
+            animator.SetBool(IsPunchin, false);
+        }
+        attackRoutine = null;
+    }
+
+    // if the player hits the enemy
+    public void EnemyHurt(int damage)
+    {
+        if (isDead)
+        {
+            return;
+        }
+
+        // Cancel and reset attack coroutine on hit
+        StopAttackRoutine();
+
+        if (health != null)
+        {
+            health.TakeDamage(damage);
+        }
+
+        bool reachedZeroHealth = (health != null) ? health.IsDead : true;
+
+        if (reachedZeroHealth)
+        {
+            isDead = true;
+            isHurt = false;
+
+            if (animator != null)
+            {
+                animator.SetTrigger(DeadTrigger);
+            }
+
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector2.zero;
+            }
+        }
+        else
+        {
+            isHurt = true;
+
+            if (animator != null)
+            {
+                animator.SetTrigger(HurtTrigger);
+            }
+
+            // Resume attack routine after hurt animation finishes if still in range
+            StartCoroutine(RecoverFromHurt());
+        }
+    }
+
+    // Waits until hurt animation finishes before allowing attacks again
+    private System.Collections.IEnumerator RecoverFromHurt()
+    {
+        yield return new WaitForSeconds(0.4f);
+        isHurt = false;
+
+        if (!isDead && playerInRange)
+        {
+            StartAttackRoutine();
+        }
+    }
 }
