@@ -50,6 +50,7 @@
     <Compile Include="Assets\Scripts\Enemy.cs" />
     <Compile Include="Assets\Scripts\Player.cs" />
     <Compile Include="Assets\DouglasAvila\CobraRobot\Demo\Scripts\CharacterController.cs" />
+    <Compile Include="Assets\Scripts\Health.cs" />
     <Compile Include="Assets\Scripts\UtilityFunctions.cs" />
     <Compile Include="Assets\DouglasAvila\CobraRobot\Demo\Scripts\GroundCollider.cs" />
     <Reference Include="UnityEngine">

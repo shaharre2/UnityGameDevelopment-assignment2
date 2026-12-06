@@ -3,7 +3,7 @@ using UnityEngine;
 public class Enemy : MonoBehaviour
 {
     public float speed = 1.0f;
-    public float attackRange = 1.2f;
+    //public float attackRange = 1.2f;
     public float attackCooldown = 2.0f;
     public int attackDamage = 30;
     public Transform player;
@@ -146,8 +146,8 @@ public class Enemy : MonoBehaviour
                     animator.SetBool(IsPunching, true);
                 }
 
-                // Wait until second 3 when the punch extends
-                yield return new WaitForSeconds(3.0f);
+                // Wait until second 1 when the punch extends
+                yield return new WaitForSeconds(1.0f);
 
                 // Deal damage to player if Health component is present
                 if (player != null)
@@ -159,17 +159,10 @@ public class Enemy : MonoBehaviour
                     }
                 }
 
-                // Wait until second 5 when the punch starts returning
-                yield return new WaitForSeconds(2.0f);
-
-                // Wait for the rest of the 10-second animation clip before changing IsPunchin
-                yield return new WaitForSeconds(5.0f);
-
                 if (animator != null)
                 {
                     animator.SetBool(IsPunching, false);
                 }
-                
                 // 2-second cooldown between attacks
                 yield return new WaitForSeconds(attackCooldown);
             }
