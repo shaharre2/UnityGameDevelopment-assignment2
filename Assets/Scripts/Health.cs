@@ -4,8 +4,8 @@ using UnityEngine;
 public class Health : MonoBehaviour
 {
     public int maxHealth = 100;
-    
-    // Event triggered whenever health changes (passes new health value)
+
+    // event triggered when health changes
     public event Action<int> OnHealthChanged;
 
     private int currentHealth;
@@ -20,13 +20,14 @@ public class Health : MonoBehaviour
         get { return currentHealth <= 0; }
     }
 
-    void Awake()
+    void Start()
     {
+        // set starting health at the beginning of play
         currentHealth = Mathf.Max(0, maxHealth);
         Debug.Log($"{gameObject.name} health initialized to: {currentHealth}");
     }
 
-    // Reduces health 
+    // reduces health and notifies listeners
     public void TakeDamage(int damage)
     {
         if (damage < 0 || currentHealth <= 0)
