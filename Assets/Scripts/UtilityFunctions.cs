@@ -3,17 +3,13 @@ using UnityEngine;
 public class UtilityFunctions : MonoBehaviour
 {
     public static bool IsAnimationFinished(Animator animator, string animationName)
-    { 
-        if (animator ==  null) return true;
-        // get current state
+    {
+        if (animator == null) return true;
+        if (animator.IsInTransition(0)) return false;
+
         AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+        if (!stateInfo.IsName(animationName)) return false;
 
-        if (stateInfo.IsName(animationName))
-        {
-            // check if state finished
-            return stateInfo.normalizedTime >= 1.0f;
-        }
-
-        return true;
+        return stateInfo.normalizedTime >= 1.0f;
     }
 }

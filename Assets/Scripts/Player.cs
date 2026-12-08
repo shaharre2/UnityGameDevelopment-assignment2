@@ -5,8 +5,6 @@ using UnityEngine.InputSystem;
 public class Player : MonoBehaviour
 {
     public float speed = 1.0f;
-    public int health = 100;
-    public int punchDamage = 50;
     private static string IsWalking = "IsWalking";
     private static string IsPunching = "IsPunching";
     private static string Punchstate = "PlayerPunch";
@@ -14,6 +12,8 @@ public class Player : MonoBehaviour
     private SpriteRenderer sr;
     private Rigidbody2D rb;
     private Animator animator;
+    private Health health;
+    public Health enemyHealth;
     
     Vector2 movement = Vector2.zero;
     private float OriginalScaleX = 0;
@@ -25,7 +25,8 @@ public class Player : MonoBehaviour
         sr = GetComponent<SpriteRenderer>();
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
-
+        health = GetComponent<Health>();
+        
         OriginalScaleX = transform.localScale.x;
         
     }
@@ -49,12 +50,15 @@ public class Player : MonoBehaviour
         
         animator.SetBool(IsWalking, movement.sqrMagnitude > 0);
         
-        if (!UtilityFunctions.IsAnimationFinished(animator, Punchstate))
+        bool inPunchState = animator.GetCurrentAnimatorStateInfo(0).IsName(Punchstate);
+        if (inPunchState && !UtilityFunctions.IsAnimationFinished(animator, Punchstate))
             return;
         else
             animator.SetBool(IsPunching, false);
         
-        if (bLeftClick)
+        bool isCombatOver = (health != null && health.IsDead) || (enemyHealth != null && enemyHealth.IsDead);
+
+        if (bLeftClick && !isCombatOver)
             animator.SetBool(IsPunching, true);
         
         if (movement.x < 0)
